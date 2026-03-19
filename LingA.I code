@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Translator App</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f0f2f7;
+      --card: #ffffff;
+      --border: #e2e5ed;
+      --text: #1a1d27;
+      --muted: #8a90a2;
+      --accent: #3a6ff8;
+      --accent-hover: #2554d6;
+      --accent-light: #eef2ff;
+      --success: #22c55e;
+      --error: #ef4444;
+      --shadow: 0 4px 24px rgba(58,111,248,0.08);
+      --shadow-lg: 0 8px 40px rgba(58,111,248,0.13);
+      --radius: 14px;
+      --transition: 0.2s ease;
+    }
+
+    body.dark {
+      --bg: #0f1117;
+      --card: #1a1d27;
+      --border: #2a2e3d;
+      --text: #e8eaf2;
+      --muted: #5a6080;
+      --accent: #5b85fa;
+      --accent-hover: #7a9bff;
+      --accent-light: #1e2340;
+      --shadow: 0 4px 24px rgba(0,0,0,0.35);
+      --shadow-lg: 0 8px 40px rgba(0,0,0,0.45);
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    /* Header */
+    .header {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    .logo {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.5rem;
+      color: var(--accent);
+      letter-spacing: -0.5px;
+    }
+    .logo span { color: var(--text); }
+
+    .dark-toggle {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 50px;
+      width: 52px; height: 28px;
+      cursor: pointer;
+      position: relative;
+      transition: background var(--transition), border var(--transition);
+      display: flex; align-items: center; padding: 3px;
+    }
+    .dark-toggle::after {
+      content: '';
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform 0.25s ease, background 0.2s;
+      transform: translateX(0);
+    }
+    body.dark .dark-toggle::after {
+      transform: translateX(24px);
+      background: var(--accent);
+    }
+
+    /* Card */
+    .card {
+      width: 100%;
+      max-width: 860px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: var(--shadow-lg);
+      transition: background var(--transition), border var(--transition);
+    }
+
+    /* Language bar */
+    .lang-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .lang-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex: 1;
+    }
+    .lang-group.right { justify-content: flex-end; }
+
+    select {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.875rem;
+      color: var(--text);
+      cursor: pointer;
+      outline: none;
+      transition: border var(--transition), background var(--transition);
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a90a2' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 30px;
+    }
+    select:hover, select:focus { border-color: var(--accent); }
+
+    .switch-btn {
+      background: var(--accent-light);
+      border: 1.5px solid var(--border);
+      border-radius: 50%;
+      width: 38px; height: 38px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: var(--accent);
+      transition: background var(--transition), transform 0.3s ease;
+      flex-shrink: 0;
+    }
+    .switch-btn:hover { background: var(--accent); color: #fff; transform: rotate(180deg); }
+    .switch-btn svg { width: 17px; height: 17px; }
+
+    /* Text panels */
+    .panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .panel {
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border var(--transition);
+    }
+    .panel:focus-within { border-color: var(--accent); }
+
+    .panel-label {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 12px 14px 0;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    textarea {
+      flex: 1;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 10px 14px 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1.125rem;
+      font-weight: 400;
+      color: var(--text);
+      background: transparent;
+      line-height: 1.6;
+      min-height: 130px;
+    }
+    textarea::placeholder { color: var(--muted); }
+
+    .output-text {
+      flex: 1;
+      padding: 10px 14px 14px;
+      font-size: 1.125rem;
+      font-weight: 500;
+      line-height: 1.6;
+      color: var(--text);
+      min-height: 130px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .output-text.loading {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Panel footer */
+    .panel-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px 12px;
+      border-top: 1.5px solid var(--border);
+    }
+    .panel-actions {
+      display: flex;
+      gap: 4px;
+    }
+    .icon-btn {
+      display: flex; align-items: center; gap: 5px;
+      padding: 5px 10px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition);
+    }
+    .icon-btn:hover { background: var(--accent-light); color: var(--accent); }
+    .icon-btn svg { width: 15px; height: 15px; }
+    .icon-btn.copied { color: var(--success); }
+
+    .char-count {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .char-count.warn { color: var(--error); }
+
+    /* Translate button */
+    .translate-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      transition: background var(--transition), transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 4px 16px rgba(58,111,248,0.3);
+    }
+    .translate-btn:hover { background: var(--accent-hover); box-shadow: 0 6px 20px rgba(58,111,248,0.4); transform: translateY(-1px); }
+    .translate-btn:active { transform: translateY(0); }
+    .translate-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    /* Error banner */
+    .error-banner {
+      display: none;
+      background: #fee2e2;
+      color: var(--error);
+      border-radius: 9px;
+      padding: 10px 14px;
+      font-size: 0.875rem;
+      margin-bottom: 14px;
+    }
+    body.dark .error-banner { background: #3d1515; }
+    .error-banner.show { display: block; }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .panels { grid-template-columns: 1fr; }
+      .lang-group.right { justify-content: flex-start; }
+      .lang-bar { gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">Lingua<span>AI</span></div>
+  <button class="dark-toggle" id="darkToggle" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
+</div>
+
+<div class="card">
+  <!-- Language bar -->
+  <div class="lang-bar">
+    <div class="lang-group">
+      <select id="detectLang">
+        <option value="auto">Detect Language</option>
+      </select>
+      <select id="sourceLang">
+        <option value="en">English</option>
+        <option value="fr">French</option>
+        <option value="es">Spanish</option>
+        <option value="de">German</option>
+        <option value="it">Italian</option>
+        <option value="pt">Portuguese</option>
+        <option value="zh">Chinese</option>
+        <option value="ja">Japanese</option>
+        <option value="ko">Korean</option>
+        <option value="ar">Arabic</option>
+        <option value="ru">Russian</option>
+        <option value="hi">Hindi</option>
+      </select>
+    </div>
+
+    <button class="switch-btn" id="switchBtn" title="Swap languages">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 16V4m0 0L3 8m4-4 4 4"/><path d="M17 8v12m0 0 4-4m-4 4-4-4"/>
+      </svg>
+    </button>
+
+    <div class="lang-group right">
+      <select id="targetLang">
+        <option value="en">English</option>
+        <option value="fr" selected>French</option>
+        <option value="es">Spanish</option>
+        <option value="de">German</option>
+        <option value="it">Italian</option>
+        <option value="pt">Portuguese</option>
+        <option value="zh">Chinese</option>
+        <option value="ja">Japanese</option>
+        <option value="ko">Korean</option>
+        <option value="ar">Arabic</option>
+        <option value="ru">Russian</option>
+        <option value="hi">Hindi</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Error banner -->
+  <div class="error-banner" id="errorBanner"></div>
+
+  <!-- Text panels -->
+  <div class="panels">
+    <!-- Input panel -->
+    <div class="panel">
+      <div class="panel-label">Input</div>
+      <textarea id="inputText" maxlength="500" placeholder="Enter text to translate…">Hello, how are you</textarea>
+      <div class="panel-footer">
+        <div class="panel-actions">
+          <button class="icon-btn" id="listenInput" title="Listen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            Listen
+          </button>
+          <button class="icon-btn" id="copyInput" title="Copy">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <span class="char-count" id="charCount">18/500</span>
+      </div>
+    </div>
+
+    <!-- Output panel -->
+    <div class="panel">
+      <div class="panel-label">Output</div>
+      <div class="output-text" id="outputText">Bonjour, comment allez-vous</div>
+      <div class="panel-footer">
+        <div class="panel-actions">
+          <button class="icon-btn" id="listenOutput" title="Listen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            Listen
+          </button>
+          <button class="icon-btn" id="copyOutput" title="Copy">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Translate button -->
+  <button class="translate-btn" id="translateBtn">Translate</button>
+</div>
+
+<script>
+  // --- Dark mode ---
+  const darkToggle = document.getElementById('darkToggle');
+  darkToggle.addEventListener('click', () => document.body.classList.toggle('dark'));
+
+  // --- Elements ---
+  const inputText   = document.getElementById('inputText');
+  const outputText  = document.getElementById('outputText');
+  const sourceLang  = document.getElementById('sourceLang');
+  const targetLang  = document.getElementById('targetLang');
+  const detectLang  = document.getElementById('detectLang');
+  const switchBtn   = document.getElementById('switchBtn');
+  const translateBtn= document.getElementById('translateBtn');
+  const charCount   = document.getElementById('charCount');
+  const errorBanner = document.getElementById('errorBanner');
+  const listenInput = document.getElementById('listenInput');
+  const listenOutput= document.getElementById('listenOutput');
+  const copyInput   = document.getElementById('copyInput');
+  const copyOutput  = document.getElementById('copyOutput');
+
+  // --- Char counter ---
+  function updateCharCount() {
+    const len = inputText.value.length;
+    charCount.textContent = `${len}/500`;
+    charCount.classList.toggle('warn', len >= 450);
+  }
+  inputText.addEventListener('input', () => { updateCharCount(); debounceTranslate(); });
+  updateCharCount();
+
+  // --- Show/hide error ---
+  function showError(msg) {
+    errorBanner.textContent = msg;
+    errorBanner.classList.add('show');
+  }
+  function hideError() { errorBanner.classList.remove('show'); }
+
+  // --- Translation ---
+  async function translate() {
+    const text = inputText.value.trim();
+    if (!text) { outputText.textContent = ''; return; }
+
+    // Determine langpair
+    const src = detectLang.value === 'auto' ? sourceLang.value : sourceLang.value;
+    const tgt = targetLang.value;
+    const langpair = `${src}|${tgt}`;
+
+    translateBtn.disabled = true;
+    hideError();
+    outputText.innerHTML = '<span class="spinner"></span> Translating…';
+    outputText.classList.add('loading');
+
+    try {
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${langpair}`;
+      const res  = await fetch(url);
+      if (!res.ok) throw new Error('Network error');
+      const data = await res.json();
+
+      if (data.responseStatus === 200) {
+        outputText.classList.remove('loading');
+        outputText.textContent = data.responseData.translatedText;
+      } else {
+        throw new Error(data.responseDetails || 'Translation failed');
+      }
+    } catch (err) {
+      outputText.classList.remove('loading');
+      outputText.textContent = '';
+      showError('⚠️ ' + (err.message || 'Something went wrong. Please try again.'));
+    } finally {
+      translateBtn.disabled = false;
+    }
+  }
+
+  // --- Debounce for real-time translation ---
+  let debounceTimer;
+  function debounceTranslate() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(translate, 600);
+  }
+
+  translateBtn.addEventListener('click', translate);
+
+  // --- Switch languages ---
+  switchBtn.addEventListener('click', () => {
+    const currentOut = outputText.textContent;
+    const srcVal = sourceLang.value;
+    const tgtVal = targetLang.value;
+
+    // Swap selects
+    sourceLang.value = tgtVal;
+    targetLang.value = srcVal;
+
+    // Swap text
+    if (currentOut && !outputText.classList.contains('loading')) {
+      inputText.value = currentOut;
+      updateCharCount();
+    }
+    translate();
+  });
+
+  // --- Text-to-Speech ---
+  function speak(text, lang) {
+    if (!window.speechSynthesis) return alert('Text-to-speech not supported in your browser.');
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = lang;
+    window.speechSynthesis.speak(utter);
+  }
+
+  listenInput.addEventListener('click',  () => speak(inputText.value, sourceLang.value));
+  listenOutput.addEventListener('click', () => speak(outputText.textContent, targetLang.value));
+
+  // --- Copy text ---
+  function copyText(btn, text) {
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.classList.add('copied');
+      const orig = btn.querySelector('svg').outerHTML + ' Copy';
+      btn.innerHTML = btn.querySelector('svg').outerHTML + ' Copied!';
+      setTimeout(() => { btn.innerHTML = orig; btn.classList.remove('copied'); }, 1800);
+    });
+  }
+
+  copyInput.addEventListener('click',  () => copyText(copyInput,  inputText.value));
+  copyOutput.addEventListener('click', () => copyText(copyOutput, outputText.textContent));
+
+
+  translate();
+</script>
+</body>
+</html>
